@@ -1,0 +1,19 @@
+---
+import ArticleMeta from './ArticleMeta.astro';
+import type { Article } from '../lib/writing';
+
+interface Props {
+	articles: Article[];
+}
+
+const { articles } = Astro.props;
+---
+
+{articles.length === 0 && <p>No articles published yet.</p>}
+{articles.map((article) => (
+	<article class="entry">
+		<h3><a href={`/writing/${article.id}/`}>{article.data.title}</a></h3>
+		<ArticleMeta article={article} />
+		<p>{article.data.description}</p>
+	</article>
+))}

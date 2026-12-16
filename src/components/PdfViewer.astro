@@ -1,0 +1,184 @@
+---
+interface Props {
+	src: string;
+	label: string;
+}
+
+const { src, label } = Astro.props;
+---
+
+<div class="viewer" data-pdf={src} role="region" aria-label={label} tabindex="0">
+	<p role="status">Open or download the PDF above, or read the text version below.</p>
+	<div class="pages"></div>
+</div>
+
+<script>
+	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+	async function loadViewer(viewer: HTMLElement) {
+		const status = viewer.querySelector<HTMLElement>('[role="status"]')!;
+		const pages = viewer.querySelector<HTMLElement>('.pages')!;
+		status.textContent = 'Loading document…';
+		let observer: ResizeObserver;
+		let timer: number;
+		let revision = 0;
+		const events = new AbortController();
+
+		function stop() {
+			revision++;
+			events.abort();
+			observer?.disconnect();
+			window.clearTimeout(timer);
+		}
+
+		function failed(error: unknown) {
+			console.error('PDF preview failed', error);
+			stop();
+			viewer.classList.add('failed');
+			pages.replaceChildren();
+			status.hidden = false;
+			status.textContent = 'Preview unavailable. Open or download the PDF above, or read the text version below.';
+		}
+
+		try {
+			const { getDocument, GlobalWorkerOptions, TextLayer } = await import('pdfjs-dist');
+			GlobalWorkerOptions.workerSrc = workerUrl;
+			const task = getDocument({ url: viewer.dataset.pdf! });
+			events.signal.addEventListener('abort', () => void task.destroy());
+			window.addEventListener('pagehide', (event) => {
+				if (!event.persisted) stop();
+			}, { signal: events.signal });
+			const pdf = await task.promise;
+
+			async function render(width: number, ratio: number, current: number) {
+				// Swap complete pages together so a resize never exposes a partial text layer.
+				const fragment = document.createDocumentFragment();
+				for (let number = 1; number <= pdf.numPages; number++) {
+					const page = await pdf.getPage(number);
+					if (current !== revision) return;
+					const scale = width / page.getViewport({ scale: 1 }).width;
+					const viewport = page.getViewport({ scale });
+					const sheet = document.createElement('div');
+					sheet.className = 'sheet';
+					const canvas = document.createElement('canvas');
+					canvas.setAttribute('aria-hidden', 'true');
+					canvas.width = Math.ceil(viewport.width * ratio);
+					canvas.height = Math.ceil(viewport.height * ratio);
+					const layer = document.createElement('div');
+					layer.className = 'textLayer';
+					layer.style.setProperty('--total-scale-factor', String(scale * page.userUnit));
+					sheet.append(canvas, layer);
+					fragment.append(sheet);
+
+					await page.render({
+						canvas, viewport, background: '#fff',
+						transform: [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0],
+					}).promise;
+					if (current !== revision) return;
+					await new TextLayer({
+						container: layer, viewport, textContentSource: page.streamTextContent(),
+					}).render();
+				}
+				if (current !== revision) return;
+				pages.replaceChildren(fragment);
+				status.hidden = true;
+			}
+
+			let lastWidth = 0;
+			let lastRatio = 0;
+			function schedule() {
+				const width = pages.clientWidth;
+				// Supersample small print on standard-density displays.
+				const ratio = Math.max(2, window.devicePixelRatio || 1);
+				if (!width || (width === lastWidth && ratio === lastRatio)) return;
+				lastWidth = width;
+				lastRatio = ratio;
+				const current = ++revision;
+				window.clearTimeout(timer);
+				timer = window.setTimeout(() => {
+					render(width, ratio, current).catch((error) => {
+						if (current === revision) failed(error);
+					});
+				}, status.hidden ? 120 : 0);
+			}
+
+			observer = new ResizeObserver(schedule);
+			observer.observe(pages);
+			window.addEventListener('resize', schedule, { signal: events.signal });
+		} catch (error) {
+			failed(error);
+		}
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-pdf]').forEach(loadViewer);
+</script>
+
+<style>
+	.viewer {
+		background: white;
+		border: 1px solid var(--divider);
+		box-sizing: border-box;
+		width: 100%;
+		margin-inline: auto;
+	}
+
+	.viewer p {
+		padding: 1rem;
+		margin: 0;
+		font-size: 1rem;
+	}
+
+	@media (min-width: 42rem) {
+		.viewer:not(.failed) {
+			height: 75vh;
+			overflow-y: auto;
+			scrollbar-gutter: stable;
+			scrollbar-width: thin;
+			scrollbar-color: #bebbb2 white;
+		}
+	}
+
+	.pages :global(.sheet) {
+		position: relative;
+	}
+
+	.pages :global(.sheet + .sheet) {
+		border-top: 1px solid var(--divider);
+	}
+
+	.pages :global(canvas) {
+		display: block;
+		width: 100%;
+	}
+
+	/* PDF.js supplies the position, font height and horizontal scale of each text run. */
+	.pages :global(.textLayer) {
+		--scale-round-x: 1px;
+		--scale-round-y: 1px;
+		position: absolute;
+		inset: 0;
+		overflow: clip;
+		line-height: 1;
+		text-size-adjust: none;
+		-webkit-text-size-adjust: none;
+		forced-color-adjust: none;
+	}
+
+	.pages :global(.textLayer :is(span, br)) {
+		position: absolute;
+		color: transparent;
+		white-space: pre;
+		cursor: text;
+		transform-origin: top left;
+		font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height));
+		transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size)));
+	}
+
+	.pages :global(.textLayer ::selection) {
+		background: rgb(16 89 81 / 24%);
+	}
+
+	@media print {
+		.viewer { display: none; }
+	}
+</style>

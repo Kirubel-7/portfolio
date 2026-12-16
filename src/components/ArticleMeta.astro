@@ -1,0 +1,16 @@
+---
+import { articleDate, readingMinutes, type Article } from '../lib/writing';
+
+interface Props {
+	article: Article;
+}
+
+const { article } = Astro.props;
+const { publishedAt, updatedAt } = article.data;
+---
+
+<p class="meta">
+	<time datetime={publishedAt.toISOString()}>{articleDate.format(publishedAt)}</time>
+	· {readingMinutes(article)} min read
+	{updatedAt && <span> · Updated <time datetime={updatedAt.toISOString()}>{articleDate.format(updatedAt)}</time></span>}
+</p>

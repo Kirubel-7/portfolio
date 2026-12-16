@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleList from '../components/ArticleList.astro';
+import { getPublishedArticles, type Article } from '../lib/writing';
+
+const articles = await getPublishedArticles();
+const years = new Map<number, Article[]>();
+for (const article of articles) {
+	const year = article.data.publishedAt.getUTCFullYear();
+	if (!years.has(year)) years.set(year, []);
+	years.get(year)!.push(article);
+}
+---
+
+<BaseLayout title="Journal" description="Technical articles and engineering notes by Kirubel Esayas.">
+	<h1>Journal</h1>
+	{!articles.length && <ArticleList articles={[]} />}
+	{Array.from(years, ([year, entries]) => (
+		<section>
+			<h2>{year}</h2>
+			<ArticleList articles={entries} />
+		</section>
+	))}
+</BaseLayout>
+
+<style>
+	section {
+		margin-top: 3rem;
+	}
+
+	h2 {
+		font-size: 1.625rem;
+		letter-spacing: -0.035em;
+	}
+</style>

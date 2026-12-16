@@ -1,0 +1,115 @@
+---
+import type { PendulumOptions } from '../lib/pendulum';
+import '../styles/ethiopic.css';
+
+interface Props {
+	physics?: Partial<PendulumOptions>;
+	text?: string;
+}
+
+const { text = 'ኪሩቤል ፯' } = Astro.props;
+const id = 'plaque-' + crypto.randomUUID();
+const board = 'M15 60 Q11 60 11 64 L10.5 136 Q11 140 15 140 L214 140 Q219 140 219 136 L219 64 Q219 60 215 60 Z';
+---
+
+<svg
+	data-pendulum="wood"
+	data-physics={JSON.stringify(Astro.props.physics)}
+	viewBox="0 0 230 162"
+	role={text ? 'img' : undefined}
+	aria-label={text || undefined}
+	aria-hidden={text ? undefined : 'true'}
+	focusable="false"
+>
+	<defs>
+		<linearGradient id={id + '-wood'} x2="15%" y2="100%">
+			<stop stop-color="#e0af72" />
+			<stop offset=".45" stop-color="#cd9054" />
+			<stop offset=".74" stop-color="#dca467" />
+			<stop offset="1" stop-color="#bf8048" />
+		</linearGradient>
+		<filter id={id + '-grain'} color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency=".018 .39" numOctaves="3" seed="12" />
+			<feColorMatrix type="saturate" values="0" />
+			<feComponentTransfer>
+				<feFuncR type="linear" slope="2" intercept="-.5" />
+				<feFuncG type="linear" slope="2" intercept="-.5" />
+				<feFuncB type="linear" slope="2" intercept="-.5" />
+				<feFuncA type="linear" slope="0" intercept="1" />
+			</feComponentTransfer>
+		</filter>
+		<clipPath id={id + '-face'}><path d={board} /></clipPath>
+	</defs>
+
+	<g class="assembly">
+		<g class="surface">
+			<path d={board} transform="translate(0 3)" fill="#774424" />
+			<path d={board} fill={`url(#${id}-wood)`} />
+			<g clip-path={`url(#${id}-face)`}>
+				<g stroke="#864519" fill="none" opacity=".36" stroke-width=".8">
+					<path d="M8 71 Q65 75 120 69 T223 72 M7 75 Q60 79 122 71 T224 75" />
+					<path d="M5 103 C53 101 118 113 164 106 S192 103 226 105" />
+					<path d="M4 112 C89 107 137 123 169 111 S197 109 224 110" />
+					<path d="M5 120 C103 114 138 126 168 119 S183 116 225 115" />
+					<path d="M6 128 Q53 124 91 130 T227 124 M8 131 Q61 128 90 133 T222 127" />
+					<ellipse cx="183" cy="112" rx="9" ry="2.6" />
+					<ellipse cx="184" cy="112" rx="4" ry="1.1" fill="#774424" />
+				</g>
+				<path fill="#75421d" opacity=".6" d="M10 92l29 -1 -29 2zm210 39-22 1 22-2z" />
+				<rect width="230" height="150" filter={`url(#${id}-grain)`} opacity=".16" />
+				<path d={board} fill="none" stroke="#ffdc9e" stroke-width="2.5" opacity=".62" />
+			</g>
+		</g>
+		<g class="cords">
+			{[30, 200].map((x) => (
+				<g>
+					<circle cx={x} cy="71" r="3.5" fill="#f2bb83" />
+					<circle cx={x} cy="70" r="3.3" fill="#482b16" />
+					<path d={`M${x} 70 L115 10`} stroke="#57402b" stroke-width="2.3" stroke-linecap="round" />
+					<path d={`M${x} 69.5 L115 9.5`} stroke="#d1b287" stroke-width=".9" stroke-dasharray="2 1" />
+				</g>
+			))}
+		</g>
+		{text && <text x="115" y="110" text-anchor="middle">{text}</text>}
+	</g>
+	<g class="nail">
+		<circle cx="115" cy="10" r="4.5" fill="#423e36" />
+		<circle cx="114" cy="9" r="3" fill="#746f64" />
+		<path d="M112 9 Q113 6.5 115 7" fill="none" stroke="#d3cabb" />
+	</g>
+</svg>
+
+<script>
+	import '../lib/pendulum';
+</script>
+
+<style>
+	text {
+		font: 600 30px 'Noto Serif Ethiopic', Nyala, serif;
+		fill: #48250f;
+		text-shadow: 0 -0.7px 0.6px #37180699, 0 1px 0.5px #ffdfaaad;
+		pointer-events: none;
+	}
+
+	svg {
+		overflow: visible;
+		touch-action: pan-y pinch-zoom;
+		display: block;
+		width: min(100%, 14rem);
+	}
+
+	.assembly {
+		transform: rotate(var(--swing, 0rad));
+		transform-box: view-box;
+		transform-origin: 115px 10px;
+	}
+
+	.surface {
+		isolation: isolate;
+		filter: drop-shadow(0 2px 1px #48280e38) drop-shadow(1px 7px 5px #48280e32);
+	}
+
+	.cords, .nail {
+		filter: drop-shadow(1px 2px 1px #48280e44);
+	}
+</style>

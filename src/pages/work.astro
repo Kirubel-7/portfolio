@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectEntry from '../components/ProjectEntry.astro';
+import { getProjects } from '../lib/work';
+
+const projects = await getProjects();
+---
+
+<BaseLayout wide title="Work" description="Selected engineering projects by Kirubel Esayas in enterprise software, infrastructure, and full-stack development.">
+	<h1>Work</h1>
+	{projects.map((project) => <ProjectEntry project={project} heading="h2" />)}
+</BaseLayout>

@@ -1,16 +1,61 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MiniFlag from '../components/MiniFlag.astro';
+import QuoteBoard from '../components/QuoteBoard.astro';
+import quotes from '../data/quotes.json';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout title="Home" description="Kirubel Esayas — building, learning, and exploring computing in Addis Ababa, Ethiopia.">
+	<div class="canvas">
+		<MiniFlag />
+		<div class="intro">
+			<h1>Hi, I'm Kirubel.</h1>
+			<p>Building, learning, and exploring computing.</p>
+			<p class="location">Addis Ababa, Ethiopia.</p>
+		</div>
+		<QuoteBoard quotes={quotes} />
+	</div>
+</BaseLayout>
+
+<style>
+	.canvas {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: clamp(1.25rem, 3svh, 2.5rem);
+		padding-block: clamp(1.5rem, 3svh, 4rem) clamp(2.5rem, 5svh, 4rem);
+	}
+
+	.canvas > :global(svg) {
+		align-self: flex-end;
+	}
+
+	.intro {
+		margin-top: auto;
+		text-align: center;
+	}
+
+	.canvas > :global(.board) {
+		margin-bottom: auto;
+	}
+
+	h1 {
+		font-size: clamp(3.125rem, 2.5rem + 2.75vw, 5rem);
+	}
+
+	p {
+		margin: 1rem auto 0;
+		max-width: 30rem;
+		color: #393831;
+		font-size: clamp(1.125rem, 1rem + 0.5vw, 1.25rem);
+		line-height: 1.55;
+		text-wrap: balance;
+	}
+
+	.location {
+		margin-top: 0.25rem;
+		font-size: 1rem;
+		color: var(--secondary);
+	}
+</style>

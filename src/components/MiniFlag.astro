@@ -1,0 +1,41 @@
+---
+const restingWave = 'M0 0 C22 -4 42 8 70 0 l0 11.6 C42 19.6 22 7.6 0 11.6 Z';
+---
+
+<svg viewBox="0 0 80 68" aria-hidden="true" focusable="false">
+	<g transform="translate(5 9)">
+		<path d={restingWave} fill="#078044" />
+		<path d={restingWave} fill="#f6ce30" transform="translate(0 11)" />
+		<path d={restingWave} fill="#ce3632" transform="translate(0 22)" />
+	</g>
+	<path d="M5 5V66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+	<circle cx="5" cy="4" r="2.6" fill="currentColor" />
+</svg>
+
+<style>
+	svg {
+		width: clamp(3.5rem, 10vw, 5rem);
+		max-width: 100%;
+		height: auto;
+		color: #38372f;
+	}
+
+	/* Each band follows the same curve, overlapping slightly to prevent hairline gaps. */
+	@media (prefers-reduced-motion: no-preference) {
+		g path {
+			animation: breeze 4.8s linear infinite;
+		}
+	}
+
+	@keyframes breeze {
+		25% {
+			d: path("M0 0 C22 -2 42 1 69 5 l0 11.6 C42 12.6 22 9.6 0 11.6 Z");
+		}
+		50% {
+			d: path("M0 0 C22 4 42 -6 70 1 l0 11.6 C42 12.6 22 15.6 0 11.6 Z");
+		}
+		75% {
+			d: path("M0 0 C22 2 42 2 71 -4 l0 11.6 C42 13.6 22 13.6 0 11.6 Z");
+		}
+	}
+</style>

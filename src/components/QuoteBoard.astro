@@ -1,0 +1,160 @@
+---
+import type { PendulumOptions } from '../lib/pendulum';
+import '../styles/ethiopic.css';
+
+interface Quote {
+	text: string;
+	author: string | null;
+	language: string;
+}
+
+interface Props {
+	physics?: Partial<PendulumOptions>;
+	quotes?: Quote[];
+	quotation?: string;
+	author?: string;
+}
+
+const { quotes = [], quotation, author } = Astro.props;
+// Keep the first entry readable before JavaScript runs or if it is disabled.
+const fallback = quotes[0] ?? { text: quotation, author, language: 'en' };
+const id = 'paper-' + crypto.randomUUID();
+---
+
+<div class="board" data-pendulum="paper" data-physics={JSON.stringify(Astro.props.physics)}
+	aria-hidden={fallback.text || fallback.author ? undefined : 'true'}>
+	<span class="nail" aria-hidden="true"></span>
+	<div class="assembly">
+		<svg class="twine" viewBox="0 0 268 76" preserveAspectRatio="none" aria-hidden="true">
+			<g fill="#694827" stroke="#e5c49a">
+				<circle cx="22" cy="69" r="3" />
+				<circle cx="246" cy="69" r="3" />
+			</g>
+			<path d="M22 69 Q76 36 134 6 Q192 36 246 69" fill="none" stroke="#795335" stroke-width="1.7" />
+			<path d="M22 69 Q76 36 134 6 Q192 36 246 69" fill="none" stroke="#dabc90" stroke-width=".8" stroke-dasharray="2 2" />
+		</svg>
+		<figure class="paper" lang={fallback.language}
+			data-quotes={quotes.length > 1 ? JSON.stringify(quotes) : undefined}>
+			<svg class="surface" viewBox="0 0 268 154" preserveAspectRatio="none" aria-hidden="true">
+				<defs>
+					<radialGradient id={id + '-ivory'} cx=".45" cy=".4" r=".75">
+						<stop stop-color="#fff6db" />
+						<stop offset=".78" stop-color="#f6e7c3" />
+						<stop offset="1" stop-color="#e8ce97" />
+					</radialGradient>
+					<filter id={id + '-texture'} color-interpolation-filters="sRGB">
+						<feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="4" seed="8" result="edge" />
+						<feDisplacementMap in="SourceGraphic" in2="edge" scale="6" xChannelSelector="R" yChannelSelector="G" result="sheet" />
+						<feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" />
+						<feColorMatrix type="saturate" values="0" />
+						<feComposite in2="sheet" operator="in" />
+						<feComposite in2="sheet" operator="arithmetic" k2=".11" k3=".945" />
+					</filter>
+				</defs>
+				<path
+					d="M3 4 L54 3 58 5 103 3 179 5 224 3 264 4 265 51 262 55 265 57 264 148
+					   239 150 218 148 211 151 186 149 153 150 149 146 147 149 101 148 68 151
+					   35 148 31 150 4 149 3 106 6 102 3 101 5 72 Z"
+					fill={`url(#${id}-ivory)`}
+					filter={`url(#${id}-texture)`}
+				/>
+			</svg>
+			{fallback.text && <blockquote>{fallback.text}</blockquote>}
+			<figcaption hidden={!fallback.author}>{fallback.author}</figcaption>
+		</figure>
+	</div>
+</div>
+
+<script>
+	import '../lib/pendulum';
+
+	for (const paper of document.querySelectorAll<HTMLElement>('[data-quotes]')) {
+		const quotes = JSON.parse(paper.dataset.quotes!);
+		const quote = quotes[Math.floor(Math.random() * quotes.length)];
+		paper.lang = quote.language;
+		paper.querySelector('blockquote')!.textContent = quote.text;
+		const caption = paper.querySelector('figcaption')!;
+		caption.textContent = quote.author;
+		caption.hidden = !quote.author;
+	}
+</script>
+
+<style>
+	.board {
+		touch-action: pan-y pinch-zoom;
+		position: relative;
+		width: min(100%, clamp(16.75rem, 15rem + 5vw, 19rem));
+	}
+
+	.nail {
+		position: absolute;
+		z-index: 2;
+		top: 2px;
+		left: calc(50% - 4px);
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 30%, #ada397, #51483c 54%, #30291e);
+		box-shadow: 1px 2px 2px #452e1f55;
+	}
+
+	.assembly {
+		transform-origin: 50% 6px;
+		transform: rotate(calc(-2deg + var(--swing, 0rad)));
+		padding-top: 50px;
+	}
+
+	.twine, .surface {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		pointer-events: none;
+	}
+
+	.twine {
+		z-index: 1;
+		height: 76px;
+		filter: drop-shadow(1px 2px 1px #57371240);
+	}
+
+	.paper {
+		margin: 0;
+		position: relative;
+		isolation: isolate;
+		box-sizing: border-box;
+		min-height: 154px;
+		padding: 2.25rem 1.75rem 1.75rem;
+		display: grid;
+		align-content: center;
+		gap: 0.65rem;
+		color: #463624;
+		font: italic clamp(1.125rem, 1rem + 0.5vw, 1.25rem)/1.5 Georgia, serif;
+		text-align: center;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+
+	.paper:lang(am) {
+		font-family: 'Noto Serif Ethiopic', Nyala, serif;
+		font-style: normal;
+		font-weight: 600;
+		line-height: 1.65;
+	}
+
+	.surface {
+		z-index: -1;
+		height: 100%;
+		overflow: visible;
+		filter: drop-shadow(0 2px 1px #53331626) drop-shadow(2px 7px 5px #53331626);
+	}
+
+	blockquote {
+		margin: 0;
+	}
+
+	figcaption {
+		text-align: right;
+		font-size: 0.925rem;
+		font-style: normal;
+	}
+</style>

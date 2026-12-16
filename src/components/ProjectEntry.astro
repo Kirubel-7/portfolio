@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	project: CollectionEntry<'work'>;
+	heading: 'h2' | 'h3';
+}
+
+const { project, heading: Heading } = Astro.props;
+const { title, category, period, description, draft } = project.data;
+---
+
+<article class="entry">
+	<Heading>
+		{draft ? title : <a href={`/work/${project.id}/`}>{title}</a>}
+	</Heading>
+	<p class="meta">{category}{period && ` · ${period}`}</p>
+	<p>{description}</p>
+</article>
