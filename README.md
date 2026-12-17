@@ -1,6 +1,6 @@
 # kirubel7.com
 
-My personal space on the web — a collection of my work,
+My personal space on the web a collection of my work,
 technical explorations, and writing.
 
 **[kirubel7.com](https://kirubel7.com)**
